@@ -119,4 +119,6 @@ jobs:
             echo "Deploy terminado"
 
       - name: Probar el microservicio desplegado
-        run: curl --fail http://${{ secrets.EC2_HOST }}:8080/api/productoss
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: curl --fail http://$EC2_HOST:8080/api/productos
