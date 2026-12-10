@@ -89,6 +89,23 @@ jobs:
       - name: Mostrar imagen creada
         run: docker images cafeteria-service
 
+      - name: Iniciar sesion en Docker Hub
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Publicar imagen en Docker Hub
+        if: github.event_name != 'pull_request'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          docker tag cafeteria-service:${{ github.sha }} $DOCKERHUB_USERNAME/cafeteria-service:${{ github.sha }}
+          docker tag cafeteria-service:${{ github.sha }} $DOCKERHUB_USERNAME/cafeteria-service:latest
+          docker push $DOCKERHUB_USERNAME/cafeteria-service:${{ github.sha }}
+          docker push $DOCKERHUB_USERNAME/cafeteria-service:latest
+
   despliegue:
     name: Despliegue en AWS EC2
     runs-on: ubuntu-latest
