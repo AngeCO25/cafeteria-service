@@ -91,3 +91,38 @@ También aprendí sobre el Quality Gate de SonarCloud, que es básicamente un fi
 
 En general esta evaluación me sirvió para entender que no es solo tener las herramientas instaladas, si no que hay que asegurarse de que realmente estén haciendo su trabajo de frenar el proceso cuando algo anda mal.
 
+---------------------------------------------------------------------------------
+
+## Examen Final Transversal: Ramificación, Kubernetes y Despliegue Seguro
+
+Para este examen se trabajó en tres cosas sobre el proyecto que ya tenía: ordenar mejor el uso de ramas en Git, publicar la imagen del microservicio en Docker Hub, y agregar Kubernetes para manejar las réplicas del servicio. También se corrigieron algunos problemas de seguridad que detectó SonarCloud.
+
+### Ramificación
+
+El repositorio usa distintas ramas según para qué sirve cada cambio:
+
+- **main**: es la rama principal, la que queda en producción. Está protegida: no se puede subir código directo, hay que hacerlo por Pull Request y con al menos una aprobación.
+- **develop**: es donde se juntan los cambios antes de pasarlos a main.
+- **feature/...**: son ramas para hacer una funcionalidad nueva sin tocar el código que ya funciona (por ejemplo feature/ModuloDisponibles o feature/publicar-docker-hub).
+- **hotfix/...**: son ramas para arreglar algo urgente rápido (por ejemplo hotfix/corrige-disparo-pipeline, que arregló cuándo se dispara el pipeline).
+
+Todo cambio pasa por un Pull Request antes de llegar a main, así queda registro de qué se cambió y alguien puede revisarlo antes de aprobarlo.
+
+### Docker Hub
+
+Al pipeline se le agregó un paso nuevo: después de construir la imagen, la sube a Docker Hub con el nombre del commit y también como "latest". Esto sirve para que la imagen quede disponible fuera de GitHub, por ejemplo para que Kubernetes la pueda usar.
+
+### Kubernetes
+
+Kubernetes es una herramienta que se encarga de mantener corriendo los contenedores: si uno se cae lo vuelve a levantar, y permite tener varias copias corriendo al mismo tiempo. Lo probé en forma local con Docker Desktop.
+Usé dos archivos para configurarlo: uno le dice que use la imagen de Docker Hub y que mantenga 2 copias del microservicio corriendo, y el otro expone esas copias en el puerto 8080 para poder acceder a ellas. Después de aplicar los dos archivos, las 2 copias quedaron corriendo y respondiendo bien en /api/productos. Es la misma idea de las 2 réplicas que ya tenía con Docker Compose, pero ahora administrada por Kubernetes.
+
+### Seguridad
+
+SonarCloud detectó dos problemas nuevos que corregí:
+Las acciones externas que usa el pipeline (docker/login-action, snyk/actions, appleboy/ssh-action) estaban apuntando a una versión que puede cambiar sola con el tiempo. Las dejé fijadas a una versión exacta para que no cambien sin que yo me entere.
+También marcó que probar el despliegue con http:// (sin cifrado) no es seguro. Lo dejé documentado como riesgo aceptado, porque es solo una prueba interna sin datos sensibles y agregar HTTPS implicaría un certificado que está fuera del alcance de la evaluación.
+
+### Reflexión individual
+
+Con esta parte entendí que la seguridad de un pipeline no es solo revisar el código, también hay que fijarse en las herramientas externas que usa, porque si no están fijadas a una versión pueden cambiar sin aviso. También entendí la diferencia entre Docker Compose y Kubernetes: Compose me sirvió para tener réplicas en un solo servidor, pero Kubernetes las administra de forma más completa, por ejemplo reiniciándolas solo si fallan. En este caso lo usé en un clúster local, solo para mostrar cómo funciona.
